@@ -219,7 +219,6 @@
       border: 1px solid rgba(255, 255, 255, 0.05);
       border-radius: 14px;
       padding: 16px;
-      margin-bottom: 20px;
     }
 
     .info-title {
@@ -256,30 +255,6 @@
     }
 
     .info-list li strong {
-      color: #ffffff;
-    }
-
-    /* Action Refresh Button */
-    .btn-refresh {
-      width: 100%;
-      background: rgba(255, 255, 255, 0.03);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      color: var(--text-muted);
-      padding: 12px;
-      border-radius: 12px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: all 0.2s ease;
-      text-decoration: none;
-    }
-
-    .btn-refresh:hover {
-      background: rgba(255, 255, 255, 0.07);
       color: #ffffff;
     }
 
@@ -359,8 +334,8 @@
       <div class="key-label">
         <i class="fa-solid fa-key"></i> KEY CỦA BẠN
       </div>
-      <!-- Key cố định mới -->
-      <div class="key-value" id="keyValue">Piggy-AJG8213</div>
+      <!-- Key được tạo tự động bằng thuật toán -->
+      <div class="key-value" id="keyValue">...</div>
     </div>
 
     <!-- Copy Button -->
@@ -380,10 +355,6 @@
       </ul>
     </div>
 
-    <!-- Get New Key / Reset Button -->
-    <a href="#" class="btn-refresh" onclick="location.reload(); return false;">
-      <i class="fa-solid fa-rotate"></i> Lấy key mới
-    </a>
   </div>
 
   <!-- Footer Link -->
@@ -397,8 +368,47 @@
   </div>
 
   <script>
-    // Bắn pháo hoa khi vừa vào trang
+    // ===== THUẬT TOÁN TẠO KEY =====
+    // !!! SALT phải GIỐNG HỆT SALT trong script Lua (key_check_v2.lua). Đổi thành chuỗi bí mật của bạn !!!
+    const SALT = "Boiz@change-me-2026";
+    const PREFIX = "Boiz";
+    const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 32 ký tự, bỏ I, O, 0, 1 cho dễ đọc
+    const MOD = 4294967291;
+    const CHECK_RANGE = 33554432; // 32^5
+
+    function hash(s) {
+      let h = 7;
+      for (let i = 0; i < s.length; i++) {
+        h = (h * 131 + s.charCodeAt(i) + i * 17) % MOD;
+      }
+      return h;
+    }
+
+    function toB32(n, len) {
+      let out = "";
+      for (let i = 0; i < len; i++) {
+        out = ALPHA[n % 32] + out;
+        n = Math.floor(n / 32);
+      }
+      return out;
+    }
+
+    function generateKey() {
+      const bytes = new Uint8Array(10);
+      crypto.getRandomValues(bytes);
+      let payload = "";
+      for (const b of bytes) payload += ALPHA[b % 32];
+      const check = toB32(hash(SALT + payload) % CHECK_RANGE, 5);
+      return PREFIX + "-" + payload.slice(0, 5) + "-" + payload.slice(5) + "-" + check;
+    }
+
+    function newKey() {
+      document.getElementById('keyValue').innerText = generateKey();
+    }
+
+    // Tạo key + bắn pháo hoa khi vừa vào trang
     window.addEventListener('DOMContentLoaded', () => {
+      newKey();
       confetti({
         particleCount: 80,
         spread: 60,
